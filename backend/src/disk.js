@@ -74,4 +74,14 @@ async function diskGate(req, res, next) {
   next();
 }
 
-module.exports = { diskTotalBytes, allocatedBytes, validateAllocation, diskUsage, dirSize, diskGate };
+// 관리자 업로드처럼 할당량 · 크기 상한이 없는 경우에도 디스크는 지킨다: bytes 를 넣고도 여유(headroom)가 남는지.
+async function diskRoomFor(bytes) {
+  try {
+    const { avail, total } = await diskUsage();
+    if (total <= 0) return { ok: true, avail: 0, headroom: 0 };
+    const headroom = Math.max(DISK_HEADROOM, Math.floor(total * 0.03));
+    return { ok: avail - headroom >= bytes, avail, headroom };
+  } catch (_) { return { ok: true, avail: 0, headroom: 0 }; }
+}
+
+module.exports = { diskTotalBytes, allocatedBytes, validateAllocation, diskUsage, dirSize, diskGate, diskRoomFor };

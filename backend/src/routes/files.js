@@ -16,7 +16,7 @@ const yara = require('../yara');
 const uploadLog = require('../uploadLog');
 const officePdf = require('../officePdf');
 const listcache = require('../listcache');
-const { diskGate } = require('../disk');
+const { diskGate, diskRoomFor } = require('../disk');
 const { poolRootId, poolUsage } = require('../pool');
 const notify = require('../notify');
 const { isAllowed, allowedLabel, getAllowedExtensions, trashRetentionDays, shareQrEnabled } = require('../settings');
@@ -635,7 +635,8 @@ router.post('/upload', authenticate, wrap(resolveOwner), wrap(diskGate), upload.
   const folder = normalizeFolder(req.body.folder);
   if (!req.files || req.files.length === 0) return res.status(400).json({ error: '업로드할 파일이 없습니다.' });
   const owner = await query('SELECT role, upload_conflict FROM users WHERE id=$1', [req.targetOwnerId]);
-  const isAdmin = owner.rows[0].role === 'admin';
+  // 할당량 면제: 받는 계정이 관리자이거나, 올리는 사람이 관리자(다른 계정 폴더에 올려도)
+  const isAdmin = owner.rows[0].role === 'admin' || req.user.role === 'admin';
   const overwrite = owner.rows[0].upload_conflict === 'overwrite'; // 동일 이름: 덮어쓰기(이전 파일은 휴지통) vs 번호 붙이기
   await ensureFolder(req.targetOwnerId, folder);
   // 업로드 시 파일별 제목/비고(선택) — 카메라 업로드 등에서 index로 정렬해 전달
@@ -678,7 +679,7 @@ router.post('/upload', authenticate, wrap(resolveOwner), wrap(diskGate), upload.
       const qc = client.query.bind(client);
       const rootId = await poolRootId(req.targetOwnerId, qc);
       await client.query('SELECT pg_advisory_xact_lock($1)', [rootId]);
-      // 관리자는 무제한, 그 외는 풀 할당량 적용(0=미할당이므로 업로드 불가). 차단된 파일은 용량에 넣지 않는다.
+      // 관리자(받는 계정 또는 올리는 사람)는 무제한, 그 외는 풀 할당량 적용(0=미할당이므로 업로드 불가). 차단된 파일은 용량에 넣지 않는다.
       if (!isAdmin) {
         const pool = await poolUsage(rootId, qc, true);
         const incoming = accepted.reduce((sum, a) => sum + a.f.size, 0);
@@ -725,10 +726,16 @@ router.post('/upload/init', authenticate, wrap(resolveOwner), wrap(async (req, r
   const size = Number(req.body.size) || 0;
   const filename = String(req.body.filename || '');
   if (!isAllowed(extOf(filename))) return res.status(415).json({ error: `허용되지 않는 파일 형식입니다. 가능: ${allowedLabel()}` });
-  if (size > CHUNK_ASSEMBLE_MAX) return res.status(413).json({ error: `허용 최대 크기(${Math.round(CHUNK_ASSEMBLE_MAX / 1048576)}MB)를 초과했습니다.` });
+  // 관리자가 올리면 파일 크기 상한 · 할당량 없이 — 대신 디스크 여유는 확인(조각 + 합친 파일이 잠깐 두 배로 자리를 차지한다)
+  const adminUp = req.user.role === 'admin';
+  if (!adminUp && size > CHUNK_ASSEMBLE_MAX) return res.status(413).json({ error: `허용 최대 크기(${Math.round(CHUNK_ASSEMBLE_MAX / 1048576)}MB)를 초과했습니다.` });
+  if (adminUp && size > 0) {
+    const room = await diskRoomFor(size * 2);
+    if (!room.ok) return res.status(507).json({ error: `서버 디스크 여유가 부족합니다(남은 공간 ${Math.round(Math.max(0, room.avail - room.headroom) / 1073741824 * 10) / 10}GB · 이 파일은 올리는 동안 약 ${Math.round(size * 2 / 1073741824 * 10) / 10}GB 필요).` });
+  }
   const owner = req.targetOwnerId;
   const ownerRow = await query('SELECT role FROM users WHERE id=$1', [owner]);
-  if (ownerRow.rows[0].role !== 'admin') {
+  if (!adminUp && ownerRow.rows[0].role !== 'admin') {
     const pool = await poolUsage(owner);
     if (!pool.unlimited && size > 0 && pool.used + size > pool.quota) {
       return res.status(413).json({ error: pool.quota === 0 ? '디스크가 할당되지 않은 계정입니다. 관리자에게 문의하세요.' : '저장 용량 할당량을 초과했습니다.' });
@@ -819,10 +826,11 @@ router.post('/upload/complete', authenticate, wrap(resolveOwner), wrap(diskGate)
 
   // 크기 상한·할당량
   const size = (await fsp.stat(finalPath)).size;
-  if (size > CHUNK_ASSEMBLE_MAX) { await fsp.unlink(finalPath).catch(() => {}); return res.status(413).json({ error: `허용 최대 크기(${Math.round(CHUNK_ASSEMBLE_MAX / 1048576)}MB)를 초과했습니다.` }); }
+  const adminUp = req.user.role === 'admin';   // 관리자가 올리면 크기 상한 · 할당량 없음(디스크 여유는 시작 때 확인)
+  if (!adminUp && size > CHUNK_ASSEMBLE_MAX) { await fsp.unlink(finalPath).catch(() => {}); return res.status(413).json({ error: `허용 최대 크기(${Math.round(CHUNK_ASSEMBLE_MAX / 1048576)}MB)를 초과했습니다.` }); }
   const ownerRow = await query('SELECT role, upload_conflict FROM users WHERE id=$1', [owner]);
   const overwrite = ownerRow.rows[0].upload_conflict === 'overwrite';
-  if (ownerRow.rows[0].role !== 'admin') {
+  if (!adminUp && ownerRow.rows[0].role !== 'admin') {
     const pool = await poolUsage(owner);
     if (!pool.unlimited && pool.used + size > pool.quota) {
       await fsp.unlink(finalPath).catch(() => {});
@@ -1130,6 +1138,7 @@ router.post('/bulk/copy', authenticate, wrap(async (req, res) => {
   for (const f of files) incomingByOwner[f.owner_id] = (incomingByOwner[f.owner_id] || 0) + Number(f.size_bytes);
   const poolByRoot = {}; const incomingByRoot = {};
   for (const o of owners) {
+    if (req.user.role === 'admin') break;   // 관리자가 복사하면 할당량 없음
     const u = await query('SELECT role FROM users WHERE id=$1', [o]);
     if (!u.rows.length || u.rows[0].role === 'admin') continue;
     const pool = await poolUsage(o);
@@ -1153,7 +1162,7 @@ router.post('/bulk/copy', authenticate, wrap(async (req, res) => {
     await query(
       `INSERT INTO files (owner_id, folder, original_name, stored_name, size_bytes, mime_type, note, uploaded_by, upload_via)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'복사')`,
-      [f.owner_id, folder, name, newStored, f.size_bytes, f.mime_type, f.note || null, req.user.id]
+      [f.owner_id, folder, name, newStored, f.size_bytes, f.mime_type, f.note || '', req.user.id]   // note 는 NOT NULL(빈 문자열) — null 이면 메모 없는 파일 복사가 500
     );
     copied++;
   }
