@@ -153,9 +153,11 @@ const Manual = (() => {
     <section class="manual-sec manual-tips">
       <h3>💡 팁 &amp; 주의</h3>
       <ul>
-        <li><b>🖥️ 서버 상태</b> — 상단 <span class="kbd">☰ 메뉴</span> → <span class="kbd">🖥️ 서버 상태</span>에서 CPU·메모리·디스크 사용률과 가동시간을 실시간으로 볼 수 있습니다(누구나 열람 가능).</li>
+        <li><b>🖥️ 서버 상태</b> — 상단 오른쪽 <span class="kbd">👤 내 이름 ▾</span>(휴대폰은 하단 <span class="kbd">☰ 메뉴</span>) → <span class="kbd">🖥️ 서버 상태</span>에서 CPU·메모리·디스크 사용률과 가동시간을 실시간으로 볼 수 있습니다(누구나 열람 가능).</li>
         <li>공유·업로드 요청 링크는 <b>링크를 아는 누구나</b> 접근합니다. 민감하면 <b>비밀번호</b>·<b>짧은 만료</b>·<b>횟수 제한</b>을 거세요.</li>
         <li>삭제해도 30일간 휴지통에서 되돌릴 수 있습니다.</li>
+        <li><b>선택 작업</b> — 파일·폴더를 체크하면 화면 아래에 <b>작업 바</b>(다운로드·폴더이동·복사·삭제 등)가 떠오릅니다. 목록을 내려도 그 자리에 있고, <span class="kbd">선택해제</span>를 누르면 사라집니다.</li>
+        <li><b>키보드</b> — <span class="kbd">Tab</span>으로 메뉴·버튼을 옮겨 다니고 <span class="kbd">Enter</span>로 누릅니다. 왼쪽 폴더 목록은 <span class="kbd">↑</span><span class="kbd">↓</span>로 이동, <span class="kbd">→</span>/<span class="kbd">←</span>로 펼치기·접기. 창은 <span class="kbd">Esc</span>로 닫습니다.</li>
         <li>확장자만 바꾼 실행 파일이나 악성 파일은 업로드 시 <b>자동 차단</b>됩니다.</li>
         <li>다른 사람이 내 계정에 파일을 올리면(또는 업로드 요청으로 들어오면) <span class="kbd">🔔 알림</span>이 뜹니다. 목록은 <b>자동으로 갱신되지 않으니</b> 툴바의 <span class="kbd">🔄 새로고침</span> 버튼으로 <b>최신 목록을 다시 불러오세요</b>(페이지 새로고침이 아니라 목록만 다시 읽어옵니다).</li>
         <li>그래도 화면이 이상하면 <b>강력 새로고침</b>(Windows <span class="kbd">Ctrl+Shift+R</span> / Mac <span class="kbd">⌘+Shift+R</span>).</li>

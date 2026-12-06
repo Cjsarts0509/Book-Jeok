@@ -231,7 +231,8 @@ if (process.env.SERVE_FRONTEND === '1') {
   app.use(fv.middleware);
   app.use(express.static(frontDir, {
     setHeaders(res) {
-      if (res.req && res.req.query && res.req.query.v) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      // 글꼴은 폴더 이름에 판(pretendard-1.3.9)이 들어 있어 내용이 절대 안 바뀐다 → 조각 파일(woff2) 92개를 매번 재확인하지 않게.
+      if (res.req && ((res.req.query && res.req.query.v) || res.req.path.startsWith('/fonts/'))) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       else res.setHeader('Cache-Control', 'no-cache');
     },
   }));

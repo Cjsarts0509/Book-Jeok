@@ -24,40 +24,39 @@ const Admin = (() => {
   }
 
   function renderShell() {
-    // title: 폭이 좁아 글자를 접었을 때(아이콘만 남을 때) 이름을 알 수 있도록.
-const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'active' : ''}" data-tab="${tab}" title="${label}"><span class="ico">${ico}</span><span class="t">${label}</span></div>`;
+    // 관리자 메뉴 16개는 상단 한 줄에 다 넣으면 읽히지 않고(아이콘만 남음) 휴대폰에선 아예 숨었다 →
+    // 왼쪽 세로 메뉴를 성격별로 묶는다. 휴대폰에선 같은 메뉴가 위쪽 가로 스크롤 탭이 된다(CSS .admin-nav).
+    const item = (tab, ico, label) => `<button type="button" class="an-item ${state.tab === tab ? 'active' : ''}" data-tab="${tab}"${state.tab === tab ? ' aria-current="page"' : ''}><span class="ico" aria-hidden="true">${ico}</span><span class="t">${label}</span></button>`;
+    const group = (title, items) => `<div class="an-group" role="group" aria-label="${title}"><div class="an-title">${title}</div>${items.join('')}</div>`;
     root().innerHTML = `
       <div class="layout">
-        <header class="appbar appbar-many">
-          <a class="brand" href="index.html" title="홈으로"><img src="assets/logo.svg?v=64"><span class="brand-name">북적북적</span></a>
-          <nav class="appbar-nav">
-            ${item('dashboard', '🏠', '대시보드')}
-            ${item('health', '📈', '상태')}
-            ${item('checkups', '🧪', '점검')}
-            ${item('users', '👥', '계정')}
-            ${item('branches', '🏢', '영업점')}
-            ${item('notices', '📢', '공지')}
-            ${item('ext', '🧩', '확장자')}
-            ${item('shares', '🔗', '공유')}
-            ${item('trash', '🗑️', '휴지통')}
-            ${item('capacity', '📊', '용량')}
-            ${item('report', '📧', '리포트')}
-            ${item('db', '🗄️', 'DB')}
-            ${item('backup', '💾', '백업')}
-            ${item('audit', '📜', '로그')}
-            ${item('logsearch', '🔎', '로그검색')}
-            ${item('manual', '📖', '매뉴얼')}
-            <a class="nav-item" href="index.html" title="파일로"><span class="ico">📁</span><span class="t">파일로</span></a>
-          </nav>
+        <header class="appbar">
+          <a class="brand" href="index.html" title="홈으로"><img src="assets/logo.svg?v=64" alt=""><span class="brand-name">북적북적</span></a>
+          <span class="badge admin">관리자</span>
           <div class="topbar-spacer"></div>
-          <div class="user-chip-sm">${UI.escapeHtml(state.user.displayName)} · 관리자</div>
+          <div class="user-chip-sm">${UI.escapeHtml(state.user.displayName)}</div>
+          <a class="btn btn-outline btn-sm admin-exit" href="index.html" title="파일 화면으로">📁 <span class="label">파일로</span></a>
         </header>
-        <main class="content admin-content">
-          <h1 class="admin-title" id="page-title">대시보드</h1>
-          <div id="view"></div>
-        </main>
+        <div class="admin-body">
+          <nav class="admin-nav" aria-label="관리자 메뉴">
+            ${group('운영', [item('dashboard', '🏠', '대시보드'), item('health', '📈', '상태'), item('checkups', '🧪', '점검')])}
+            ${group('사람·공지', [item('users', '👥', '계정'), item('branches', '🏢', '영업점'), item('notices', '📢', '공지')])}
+            ${group('파일', [item('shares', '🔗', '공유'), item('trash', '🗑️', '휴지통'), item('capacity', '📊', '용량'), item('ext', '🧩', '확장자')])}
+            ${group('기록·백업', [item('report', '📧', '리포트'), item('audit', '📜', '로그'), item('logsearch', '🔎', '로그검색'), item('db', '🗄️', 'DB'), item('backup', '💾', '백업')])}
+            ${group('도움', [item('manual', '📖', '매뉴얼')])}
+          </nav>
+          <main class="content admin-content">
+            <h1 class="admin-title" id="page-title">대시보드</h1>
+            <div id="view"></div>
+          </main>
+        </div>
       </div>`;
-    root().querySelectorAll('[data-tab]').forEach((el) => el.addEventListener('click', () => switchTab(el.dataset.tab)));
+    // 휴대폰 가로 탭: 지금 탭이 화면 밖이면 보이도록
+    const act = root().querySelector('.an-item.active'); if (act && act.scrollIntoView && window.innerWidth <= 768) act.scrollIntoView({ block: 'nearest', inline: 'center' });
+    root().querySelectorAll('[data-tab]').forEach((el) => el.addEventListener('click', () => {
+      const kb = el.matches(':focus-visible'); switchTab(el.dataset.tab);
+      if (kb) root().querySelector(`.an-item[data-tab="${el.dataset.tab}"]`)?.focus();
+    }));
   }
 
   function switchTab(tab) {
@@ -134,7 +133,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
   let healthTimer = null;
   function stopHealth() { if (healthTimer) { clearInterval(healthTimer); healthTimer = null; } }
 
-  const LV = { ok: { c: 'var(--accent)', i: '✅' }, info: { c: '#118AB2', i: 'ℹ️' }, warn: { c: '#f0a500', i: '⚠️' }, danger: { c: 'var(--danger)', i: '🚨' } };
+  const LV = { ok: { c: 'var(--accent)', i: '✅' }, info: { c: 'var(--secondary-strong)', i: 'ℹ️' }, warn: { c: 'var(--yellow-550)', i: '⚠️' }, danger: { c: 'var(--danger)', i: '🚨' } };
   const dur = (sec) => { sec = Math.floor(sec); const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60); return d ? `${d}일 ${h}시간` : h ? `${h}시간 ${m}분` : `${m}분`; };
   const ago = (iso) => { const s = Math.floor((Date.now() - new Date(iso)) / 1000); return s < 60 ? '방금' : s < 3600 ? `${Math.floor(s / 60)}분 전` : s < 86400 ? `${Math.floor(s / 3600)}시간 전` : `${Math.floor(s / 86400)}일 전`; };
   // 값 배열 → 작은 꺾은선(SVG). 추세를 숫자 대신 눈으로 보게 한다.
@@ -307,7 +306,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
           <div><div class="hl-sub">🗑️ 쓰이지 않는 인덱스 (${d.unused.length}개)</div>${unused}</div>
           <div><div class="hl-sub">🔎 인덱스가 필요해 보이는 테이블 (${d.needIndex.length}개)</div>${need}</div>
         </div>
-        <p class="muted" style="font-size:11px;margin-top:8px">${esc(d.note)} · 검사 시각 ${new Date(d.at).toLocaleString('ko-KR')}</p>`;
+        <p class="muted" style="font-size:12px;margin-top:8px">${esc(d.note)} · 검사 시각 ${new Date(d.at).toLocaleString('ko-KR')}</p>`;
     } catch (e) { box.innerHTML = `<p class="muted" style="color:var(--danger)">${UI.escapeHtml(e.message)}</p>`; }
     finally { if (btn) { btn.disabled = false; btn.textContent = '다시 검사'; } }
   }
@@ -410,7 +409,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
         + (rows.length
           ? `<table class="hl-table"><tbody>${rows.join('')}</tbody></table>`
             + (sample ? `<div class="ck-sub">실물이 없는 파일 (앞 10개)</div><ul class="ck-list">${sample}</ul>` : '')
-            + `<p class="muted" style="font-size:11px">${esc(r.note)}</p>`
+            + `<p class="muted" style="font-size:12px">${esc(r.note)}</p>`
           : '<p class="ck-good">✅ 모든 파일이 기록과 일치합니다.</p>');
     }
 
@@ -421,7 +420,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
             ${r.items.map((x) => `<tr><td>${esc(x.label)}<div class="muted" style="font-size:11px">${esc(x.hint)}</div></td>
               <td class="num">${x.count.toLocaleString()}</td><td class="num">${x.bytes ? B(x.bytes) : '—'}</td>
               <td><span class="ck-bar"><span style="width:${(x.bytes / max * 100).toFixed(1)}%"></span></span></td></tr>`).join('')}
-          </tbody></table><p class="muted" style="font-size:11px">${esc(r.note)}</p>`;
+          </tbody></table><p class="muted" style="font-size:12px">${esc(r.note)}</p>`;
     }
 
     if (key === 'backup-verify') {
@@ -444,7 +443,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
         + ((r.tables || []).length
           ? `<table class="hl-table"><thead><tr><th>테이블</th><th class="num">복원본</th><th class="num">운영</th></tr></thead><tbody>
               ${r.tables.map((t) => `<tr><td>${esc(t.table)}</td><td class="num"${t.odd ? ' style="color:var(--danger);font-weight:700"' : ''}>${Number(t.restored).toLocaleString()}</td><td class="num">${Number(t.live).toLocaleString()}</td></tr>`).join('')}
-            </tbody></table><p class="muted" style="font-size:11px">백업 시점 이후의 변경분만큼은 차이가 나는 것이 정상입니다.</p>`
+            </tbody></table><p class="muted" style="font-size:12px">백업 시점 이후의 변경분만큼은 차이가 나는 것이 정상입니다.</p>`
           : '');
     }
 
@@ -458,8 +457,8 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
              <table class="hl-table"><thead><tr><th>종류</th><th>위치</th><th>설명</th></tr></thead><tbody>
              ${r.problems.map((p) => `<tr><td style="color:var(--danger);font-weight:700">${esc(TYPE[p.type] || p.type)}</td><td class="num">${p.seq || (p.from ? `${p.from}~${p.to}` : '—')}</td><td>${esc(p.message)}</td></tr>`).join('')}
              </tbody></table>`)
-        + (r.legacyRows ? `<p class="muted" style="font-size:11px">사슬 도입 전 기록 ${r.legacyRows.toLocaleString()}건은 해시가 없어 검증 대상이 아닙니다.</p>` : '')
-        + `<p class="muted" style="font-size:11px">${esc(r.note || '')}</p>`;
+        + (r.legacyRows ? `<p class="muted" style="font-size:12px">사슬 도입 전 기록 ${r.legacyRows.toLocaleString()}건은 해시가 없어 검증 대상이 아닙니다.</p>` : '')
+        + `<p class="muted" style="font-size:12px">${esc(r.note || '')}</p>`;
     }
 
     if (key === 'deploy') {
@@ -471,7 +470,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
     if (key === 'deps') {
       const v = r.vulnerabilities || {};
       const chip = (k, label, color) => (v[k] ? `<span class="ck-chip" style="background:${color}">${label} ${v[k]}</span>` : '');
-      return `<div class="ck-sum">${chip('critical', '치명', 'var(--danger)')}${chip('high', '높음', '#f0a500')}${chip('moderate', '보통', '#118AB2')}${chip('low', '낮음', '#868E96')}${v.total ? '' : '<span class="ck-good">✅ 알려진 취약점이 없습니다.</span>'}</div>`
+      return `<div class="ck-sum">${chip('critical', '치명', 'var(--danger)')}${chip('high', '높음', 'var(--yellow-550)')}${chip('moderate', '보통', 'var(--secondary-strong)')}${chip('low', '낮음', 'var(--text-muted)')}${v.total ? '' : '<span class="ck-good">✅ 알려진 취약점이 없습니다.</span>'}</div>`
         + ((r.packages || []).length
           ? `<table class="hl-table"><thead><tr><th>패키지</th><th>심각도</th><th>내용</th><th>수정</th></tr></thead><tbody>
               ${r.packages.map((p) => `<tr><td>${esc(p.name)}${p.direct ? ' <span class="muted" style="font-size:11px">직접 의존</span>' : ''}</td>
@@ -487,12 +486,12 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
   // S29 — 부하 테스트는 화면에서 돌릴 일이 아니다(운영에 부하를 준다). 실행 방법만 안내.
   function ckLoadTestCard() {
     const cmd = "node scripts/bookjeok-loadtest.js --url https://bookjeok.cjs0509.xyz --user admin --pass '비밀번호' --totp 123456 --users 20 --duration 30 --yes";
-    return `<div class="dash-card ck-card" style="border-left:4px solid #118AB2">
+    return `<div class="dash-card ck-card" style="border-left:4px solid var(--secondary-strong)">
       <div class="dash-h">🏋️ 부하 테스트 <span class="ck-badge">서버 스크립트 · 필요할 때</span>
         <span style="flex:1"></span><button class="btn btn-sm btn-ghost" data-copy="${UI.escapeHtml(cmd)}">명령 복사</button></div>
       <p class="muted" style="font-size:12px;margin:0 0 6px">동시 사용자를 늘려가며 몇 명까지 버티는지 재봅니다. 읽기 전용이라 데이터는 바뀌지 않지만, 실제 서버에 부하를 주니 한가한 시간에 짧게 시작하세요.</p>
       <pre class="ck-cmd">${UI.escapeHtml(cmd)}</pre>
-      <p class="muted" style="font-size:11px">--users 를 10 → 20 → 40 으로 올려가며 반복하면, 오류율이 오르거나 p95 가 꺾이는 지점이 이 서버의 한계입니다.
+      <p class="muted" style="font-size:12px">--users 를 10 → 20 → 40 으로 올려가며 반복하면, 오류율이 오르거나 p95 가 꺾이는 지점이 이 서버의 한계입니다.
       이 페이지의 <b>상태</b> 탭을 함께 열어 두면 그 순간 무엇이 병목인지(이벤트루프·DB 커넥션) 같이 보입니다.</p>
     </div>`;
   }
@@ -899,8 +898,8 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
         <div class="branch-card fade-in">
           <div class="bc-name" title="${UI.escapeHtml(b.name)}">🏢 ${UI.escapeHtml(b.name)}</div>
           <div class="bc-actions">
-            <button class="icon-btn" data-eb="${b.id}" data-name="${UI.escapeHtml(b.name)}" title="수정">✏️</button>
-            <button class="icon-btn" data-db="${b.id}" data-name="${UI.escapeHtml(b.name)}" title="삭제">🗑️</button>
+            <button class="icon-btn" data-eb="${b.id}" data-name="${UI.escapeHtml(b.name)}" title="수정">${UI.icon('pencil')}</button>
+            <button class="icon-btn" data-db="${b.id}" data-name="${UI.escapeHtml(b.name)}" title="삭제">${UI.icon('trash')}</button>
           </div>
         </div>`;
       view.innerHTML = `
@@ -942,7 +941,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
     const existing = items.filter((x) => x.exists);
     const unmatched = items.filter((x) => !x.matched);
     const row = (x) => {
-      const st = x.exists ? `<span class="muted">이미 있음</span>` : (x.matched ? '<span style="color:var(--accent,#06D6A0)">생성 예정</span>' : '<span style="color:var(--danger)">코드 없음</span>');
+      const st = x.exists ? `<span class="muted">이미 있음</span>` : (x.matched ? '<span style="color:var(--accent)">생성 예정</span>' : '<span style="color:var(--danger)">코드 없음</span>');
       const cb = (x.matched && !x.exists) ? `<input type="checkbox" class="ba-cb" value="${x.code}" checked>` : '';
       return `<tr><td style="text-align:center">${cb}</td><td>${UI.escapeHtml(x.branchName)}</td><td class="num">${x.code || '—'}</td><td><span style="font-family:monospace">${x.username ? UI.escapeHtml(x.username) : '—'}</span></td><td>${st}</td></tr>`;
     };
@@ -1156,7 +1155,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
           <div class="stat"><div class="k">활성 연결</div><div class="v">${s.activeConnections}</div></div>
         </div>
         <div class="card">
-          <h3 style="margin-bottom:12px">테이블별 행 수</h3>
+          <h2 style="margin-bottom:12px">테이블별 행 수</h2>
           <div class="table-wrap"><table><thead><tr><th>테이블</th><th>행 수</th></tr></thead><tbody>${tables || '<tr><td colspan=2>데이터 없음</td></tr>'}</tbody></table></div>
           <p style="font-size:12px;color:var(--text-muted);margin-top:12px">서버 시각: ${s.serverTime}</p>
         </div>`;
@@ -1204,13 +1203,13 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
         </div>
         <div class="card" style="margin-bottom:14px">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
-            <h3 style="margin:0;flex:1 1 auto">📅 일자별 백업 <span class="muted" style="font-size:12px;font-weight:400">· 주차별(월요일 시작)</span></h3>
+            <h2 style="margin:0;flex:1 1 auto">📅 일자별 백업 <span class="muted" style="font-size:12px;font-weight:400">· 주차별(월요일 시작)</span></h2>
             <select id="bkYear" class="input" style="width:auto;padding:5px 8px"></select>
             <select id="bkMonth" class="input" style="width:auto;padding:5px 8px"></select>
             <select id="bkWeek" class="input" style="width:auto;padding:5px 8px"></select>
           </div>
           <div id="bkGrid"></div>
-          <p class="muted" style="font-size:11px;margin-top:8px">✅ 성공 · ❌ 실패/누락 · – 기록 없음 &nbsp;|&nbsp; 일자를 누르면 아래에 그 날 백업이 표시됩니다. 일간 백업(DB+파일)은 구글 드라이브로 올라갑니다.</p>
+          <p class="muted" style="font-size:12px;margin-top:8px">✅ 성공 · ❌ 실패/누락 · – 기록 없음 &nbsp;|&nbsp; 일자를 누르면 아래에 그 날 백업이 표시됩니다. 일간 백업(DB+파일)은 구글 드라이브로 올라갑니다.</p>
         </div>
         <div class="card" id="bkDetail"></div>`;
 
@@ -1246,7 +1245,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
           const icon = ok === true ? '✅' : ok === false ? '<span style="color:var(--danger)">❌</span>' : '<span class="muted">–</span>';
           const inMonth = d.getMonth() === state.m0;
           const sel = k === selDate;
-          return `<td data-day="${k}" style="text-align:center;padding:8px 6px;cursor:pointer;border-radius:8px;${sel ? 'background:var(--accent-soft,#fff4d6);box-shadow:inset 0 0 0 2px var(--accent,#f5b301)' : ''};opacity:${inMonth ? 1 : 0.45}">
+          return `<td data-day="${k}" style="text-align:center;padding:8px 6px;cursor:pointer;border-radius:8px;${sel ? 'background:var(--yellow-50);box-shadow:inset 0 0 0 2px var(--accent)' : ''};opacity:${inMonth ? 1 : 0.45}">
             <div style="font-size:11px;color:var(--text-muted)">${WD[i]}</div>
             <div style="font-size:13px;font-weight:600;margin:2px 0">${d.getMonth() + 1}/${d.getDate()}</div>
             <div style="font-size:16px">${icon}</div></td>`;
@@ -1282,7 +1281,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
           dbBlock = `<p class="muted" style="margin:0">이 날 백업 기록이 없습니다.</p>`;
         }
         // 파일 복원 — storage/=최신 미러, storage-archive/<날짜>/=그날 삭제·변경된 예전 버전(60일 보관)
-        const fileBlock = `<h4 style="margin:16px 0 4px">📁 이 날짜 파일 복원</h4>
+        const fileBlock = `<h3 style="margin:16px 0 4px">📁 이 날짜 파일 복원</h3>
           <p class="muted" style="font-size:12px;margin:0"><b>${selDate}</b>에 삭제·변경된 예전 파일은 <code style="font-family:monospace">storage-archive/${selDate}/</code>에 60일간 보관됩니다.</p>
           <p class="muted" style="font-size:12px;margin:8px 0 0">① 이 날 사라진/바뀐 파일 목록 보기</p>
           ${cmdPre(`rclone lsf gdrive:bookjeok-backup/storage-archive/${selDate}/ -R`)}
@@ -1290,7 +1289,7 @@ const item = (tab, ico, label) => `<div class="nav-item ${state.tab === tab ? 'a
           ${cmdPre(`rclone copy gdrive:bookjeok-backup/storage-archive/${selDate}/ /mnt/bookjeok-data/storage`)}
           <p class="muted" style="font-size:12px;margin:8px 0 0">전체 파일을 최신 상태로 되받기(계정 통째 복구용)</p>
           ${cmdPre('rclone copy gdrive:bookjeok-backup/storage /mnt/bookjeok-data/storage')}`;
-        $detail.innerHTML = `<h3 style="margin-bottom:10px">🗄️ ${selDate} 백업 <span class="muted" style="font-size:13px;font-weight:400">${selDate === latestKey ? '· 최근 백업' : ''}</span></h3>${dbBlock}<div style="border-top:1px solid var(--border,#eee);margin-top:14px"></div>${fileBlock}`;
+        $detail.innerHTML = `<h2 style="margin-bottom:10px">🗄️ ${selDate} 백업 <span class="muted" style="font-size:13px;font-weight:400">${selDate === latestKey ? '· 최근 백업' : ''}</span></h2>${dbBlock}<div style="border-top:1px solid var(--border);margin-top:14px"></div>${fileBlock}`;
         $detail.querySelectorAll('[data-restore]').forEach((b) => b.addEventListener('click', () => restoreCmdModal(b.dataset.restore)));
         $detail.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => { try { navigator.clipboard.writeText(b.dataset.copy); UI.toast('명령을 복사했습니다', 'success'); } catch (_) { UI.toast('복사 실패 — 직접 선택해 복사하세요', 'error'); } }));
       }

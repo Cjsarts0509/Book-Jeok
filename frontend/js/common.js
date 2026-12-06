@@ -142,11 +142,33 @@ const UI = (() => {
     // 모달과 무관하면 플래그를 세우지 않아 앱 레벨 핸들러가 처리
   });
 
+
+  // 선 아이콘(SVG) — 이모지는 Windows·안드로이드·아이폰마다 모양·색이 달라 같은 버튼이 다르게 보였다.
+  // 작업 버튼(icon-btn)에만 쓴다. 메뉴·폴더 표시용 이모지는 북적북적의 말투라 그대로 둔다.
+  const ICON_PATHS = {
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    pencil: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/><path d="M15 5l4 4"/>',
+    download: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
+    inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+    note: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    left: '<path d="M15 18l-6-6 6-6"/>',
+    right: '<path d="M9 18l6-6-6-6"/>',
+    up: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  };
+  function icon(name) { return `<svg class="ic-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[name] || ''}</svg>`; }
+
   // 간단 모달
   function modal(html, { onClose } = {}) {
     const backdrop = document.createElement('div');
     backdrop.className = 'modal-backdrop';
-    backdrop.innerHTML = `<div class="modal"><button class="modal-x" type="button" aria-label="닫기">✕</button><div class="modal-scroll">${html}</div></div>`;
+    backdrop.innerHTML = `<div class="modal" role="dialog" aria-modal="true" tabindex="-1"><button class="modal-x" type="button" aria-label="닫기">✕</button><div class="modal-scroll">${html}</div></div>`;
+    const opener = document.activeElement;   // 닫을 때 포커스를 돌려줄 자리
     document.body.appendChild(backdrop);
     // 부드러운 등장 애니메이션
     requestAnimationFrame(() => backdrop.classList.add('open'));
@@ -165,14 +187,38 @@ const UI = (() => {
       // X·ESC·버튼으로 닫을 땐 우리가 쌓은 히스토리 항목도 되돌려 정리(뒤로가기로 닫힌 경우는 이미 pop 됨)
       if (!fromPop && pushedState) { suppressPop++; try { history.back(); } catch (_) { suppressPop--; } }
       if (typeof onClose === 'function') onClose();
+      // 키보드로 연 사람이 닫은 뒤 처음부터 다시 Tab 하지 않도록 연 버튼으로 돌아간다
+      if (opener && opener.isConnected && typeof opener.focus === 'function' && !modalStack.length) { try { opener.focus({ preventScroll: true }); } catch (_) {} }
     }
     function close() { doClose(false); }
     // 바깥 클릭으로는 닫히지 않음 (요구사항). X 버튼 / 취소·닫기 버튼 / ESC 로만 닫힘.
     backdrop.querySelector('.modal-x').addEventListener('click', close);
     // ESC 는 '맨 위' 모달만 닫는다(스택된 모달이 한꺼번에 닫히지 않도록)
-    const onKey = (e) => { if (e.key === 'Escape' && modalStack[modalStack.length - 1] === entry) { e.stopPropagation(); close(); } };
-    document.addEventListener('keydown', onKey);
     const box = backdrop.querySelector('.modal');
+    const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+    const focusables = () => [...box.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null || x === document.activeElement);
+    const onKey = (e) => {
+      if (modalStack[modalStack.length - 1] !== entry) return;
+      if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
+      // Tab 이 창 밖(뒤의 화면)으로 나가지 않게 맨 위 창 안에서만 돈다
+      if (e.key === 'Tab') {
+        const f = focusables(); if (!f.length) { e.preventDefault(); box.focus(); return; }
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    // 제목을 창 이름으로 + 첫 입력칸(없으면 창 자체)으로 포커스를 옮긴다
+    const head = box.querySelector('.modal-scroll h1, .modal-scroll h2, .modal-scroll h3');
+    if (head) { if (!head.id) head.id = 'mh-' + Math.random().toString(36).slice(2, 8); box.setAttribute('aria-labelledby', head.id); }
+    setTimeout(() => {
+      if (closed || box.contains(document.activeElement)) return;
+      const first = box.querySelector('.modal-scroll input:not([type="hidden"]):not([disabled]), .modal-scroll select, .modal-scroll textarea');
+      // 휴대폰은 입력칸에 포커스하면 자판이 확 올라와 창을 가리므로 창 자체에만 둔다
+      const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+      try { (first && !touch && first.offsetParent !== null ? first : box).focus({ preventScroll: true }); } catch (_) {}
+    }, 30);
     // 내용이 바뀌어 크기가 변할 때 높이를 부드럽게 애니메이션
     function animate(mutate) {
       const start = box.offsetHeight;
@@ -348,5 +394,28 @@ const UI = (() => {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" width="${W}" height="${h}" shape-rendering="crispEdges" role="img" aria-label="바코드 ${escapeHtml(text)}"><rect width="${W}" height="${h}" fill="#fff"/><g fill="#000">${bars}</g></svg>`;
   }
 
-  return { toast, busy, bytes, date, fileIcon, extIcon, EXT_CATALOG, escapeHtml, sanitizeHtml, isRecent, modal, confirm, prompt, folderTreemap, code128Svg, code128Codes };
+  return { toast, busy, bytes, date, fileIcon, extIcon, EXT_CATALOG, escapeHtml, sanitizeHtml, isRecent, modal, confirm, prompt, folderTreemap, code128Svg, code128Codes, icon };
+})();
+
+/* 키보드·스크린리더 보조(화면 전체에 한 번만 건다)
+   1) role="link"/"button" 만 붙은 span·div 도 Enter(·Space) 로 누를 수 있게
+   2) 글자 없이 이모지·기호만 있는 버튼(⬇️ 👁️ ✕ …)에 title 을 이름으로 붙인다 —
+      안 그러면 화면낭독기가 '아래쪽 화살표'처럼 기호 이름을 읽는다(아이콘 버튼 67개가 그랬다). */
+(() => {
+  document.addEventListener('keydown', (e) => {
+    const t = e.target; if (!(t instanceof Element) || t.matches('a, button, input, select, textarea, [contenteditable="true"]')) return;
+    const role = t.getAttribute('role');
+    if ((role === 'link' && e.key === 'Enter') || (role === 'button' && (e.key === 'Enter' || e.key === ' '))) { e.preventDefault(); t.click(); }
+  });
+  const SYMBOLS = /[\p{Extended_Pictographic}\p{So}\p{Sm}\uFE0F\u200D\s◀▶▲▼▸▾▴▿☰✕⊞⊟▦…·+\-]/gu;
+  function nameIconButtons(root) {
+    root.querySelectorAll('button:not([aria-label]), a.icon-btn:not([aria-label])').forEach((b) => {
+      if (!b.title || b.textContent.replace(SYMBOLS, '')) return;
+      b.setAttribute('aria-label', b.title.split(/ [—(]/)[0].trim());
+    });
+  }
+  let queued = false;
+  const run = () => { queued = false; nameIconButtons(document); };
+  const start = () => { run(); new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

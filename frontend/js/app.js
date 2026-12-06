@@ -109,32 +109,43 @@ const App = (() => {
     });
   }
 
+  function setNavMore(open) {
+    const box = document.getElementById('nav-more'); if (!box) return;
+    box.classList.toggle('open', !!open);
+    document.getElementById('nav-more-btn')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   function renderApp() {
     const admin = state.user.role === 'admin';
     root().innerHTML = `
       <div class="layout">
         <header class="appbar">
-          <button class="icon-btn appbar-menu" id="menu-toggle" title="폴더">☰</button>
-          <div class="brand" id="brand-home" title="홈으로"><img src="assets/logo.svg?v=64"><span class="brand-name">북적북적</span></div>
+          <button class="icon-btn appbar-menu" id="menu-toggle" title="폴더">${UI.icon('menu')}</button>
+          <button type="button" class="brand" id="brand-home" title="홈으로"><img src="assets/logo.svg?v=64" alt=""><span class="brand-name">북적북적</span></button>
           ${isPriv() ? `<select class="input account-switcher" id="account-switcher"><option value="">내 파일</option></select>` : ''}
           <button class="offq-badge hidden" id="offq-badge" title="업로드 대기열 — 연결이 돌아오면 자동으로 올라갑니다"></button>
           <div class="topbar-spacer"></div>
           <button class="icon-btn appbar-navmenu" id="nav-menu-toggle" title="메뉴" aria-label="메뉴">☰<span class="notif-badge hidden" id="notif-badge-menu">0</span></button>
           <nav class="appbar-nav" id="appbar-nav">
             <div class="nav-user">${UI.escapeHtml(state.user.displayName)} · ${roleLabel(state.user.role)}</div>
-            <div class="nav-item" data-nav="files" title="내 파일"><span class="ico">📁</span><span class="t">내 파일</span></div>
-            <div class="nav-item" data-nav="shares" title="공유"><span class="ico">🔗</span><span class="t">공유</span></div>
-            <div class="nav-item" data-nav="trash" title="휴지통"><span class="ico">🗑️</span><span class="t">휴지통</span></div>
-            <div class="nav-item" data-nav="activity" title="최근 활동"><span class="ico">🕘</span><span class="t">최근 활동</span></div>
-            <div class="nav-item nav-bell" data-nav="notif" title="알림"><span class="ico">🔔</span><span class="t">알림</span><span class="notif-badge hidden" id="notif-badge">0</span></div>
+            <button type="button" class="nav-item" data-nav="files" title="내 파일"><span class="ico">📁</span><span class="t">내 파일</span></button>
+            <button type="button" class="nav-item" data-nav="shares" title="공유"><span class="ico">🔗</span><span class="t">공유</span></button>
+            <button type="button" class="nav-item" data-nav="trash" title="휴지통"><span class="ico">🗑️</span><span class="t">휴지통</span></button>
+            <button type="button" class="nav-item" data-nav="activity" title="최근 활동"><span class="ico">🕘</span><span class="t">최근 활동</span></button>
+            <button type="button" class="nav-item nav-bell" data-nav="notif" title="알림"><span class="ico">🔔</span><span class="t">알림</span><span class="notif-badge hidden" id="notif-badge">0</span></button>
+            ${isPriv() ? '<button type="button" class="nav-item" data-nav="stockaudit" title="재고조사 오차체크"><span class="ico">📊</span><span class="t">재고조사</span></button>' : ''}
             ${admin ? '<a class="nav-item" href="admin.html" title="관리자"><span class="ico">🛡️</span><span class="t">관리자</span></a>' : ''}
-            ${isPriv() ? '<div class="nav-item" data-nav="stockaudit" title="재고조사 오차체크"><span class="ico">📊</span><span class="t">재고조사 오차체크</span></div>' : ''}
-            <div class="nav-item" data-nav="serverstatus" title="서버 상태"><span class="ico">🖥️</span><span class="t">서버 상태</span></div>
-            <div class="nav-item" data-nav="help" title="도움말"><span class="ico">❓</span><span class="t">도움말</span></div>
-            <div class="nav-item" data-nav="settings" title="설정"><span class="ico">⚙️</span><span class="t">설정</span></div>
-            <div class="nav-item" data-nav="logout" title="로그아웃"><span class="ico">🚪</span><span class="t">로그아웃</span></div>
+            <div class="nav-more" id="nav-more">
+              <button type="button" class="nav-item nav-more-btn" id="nav-more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="nav-more-menu" title="내 메뉴 — 서버 상태 · 도움말 · 설정 · 로그아웃"><span class="ico">👤</span><span class="t">${UI.escapeHtml(state.user.displayName)}</span><span class="caret" aria-hidden="true">▾</span></button>
+              <div class="nav-more-menu" id="nav-more-menu">
+                <div class="nm-user">${UI.escapeHtml(state.user.displayName)} · ${roleLabel(state.user.role)}</div>
+                <button type="button" class="nav-item" data-nav="serverstatus" title="서버 상태"><span class="ico">🖥️</span><span class="t">서버 상태</span></button>
+                <button type="button" class="nav-item" data-nav="help" title="도움말"><span class="ico">❓</span><span class="t">도움말</span></button>
+                <button type="button" class="nav-item" data-nav="settings" title="설정"><span class="ico">⚙️</span><span class="t">설정</span></button>
+                <button type="button" class="nav-item" data-nav="logout" title="로그아웃"><span class="ico">🚪</span><span class="t">로그아웃</span></button>
+              </div>
+            </div>
           </nav>
-          <div class="user-chip-sm">${UI.escapeHtml(state.user.displayName)} · ${roleLabel(state.user.role)}</div>
         </header>
         <div class="body">
           <aside class="tree-sidebar" id="tree-sidebar">
@@ -145,12 +156,12 @@ const App = (() => {
           <main class="content" id="view"></main>
           <aside class="preview-panel hidden" id="preview-panel" aria-hidden="true">
             <div class="pp-head">
-              <button class="icon-btn" id="pp-prev" title="이전 파일 (←)">◀</button>
+              <button class="icon-btn" id="pp-prev" title="이전 파일 (←)">${UI.icon('left')}</button>
               <span class="pp-pos num" id="pp-pos"></span>
-              <button class="icon-btn" id="pp-next" title="다음 파일 (→)">▶</button>
+              <button class="icon-btn" id="pp-next" title="다음 파일 (→)">${UI.icon('right')}</button>
               <span class="pp-name" id="pp-name" title=""></span>
-              <button class="icon-btn" id="pp-dl" title="다운로드">⬇️</button>
-              <button class="icon-btn" id="pp-close" title="닫기">✕</button>
+              <button class="icon-btn" id="pp-dl" title="다운로드">${UI.icon('download')}</button>
+              <button class="icon-btn" id="pp-close" title="닫기">${UI.icon('close')}</button>
             </div>
             <div class="pp-body" id="pp-body"></div>
           </aside>
@@ -177,13 +188,17 @@ const App = (() => {
     }));
     root().querySelectorAll('.appbar-nav [data-nav]').forEach((el) => el.addEventListener('click', () => {
       const n = el.dataset.nav;
-      closeNavMenu();
+      closeNavMenu(); setNavMore(false);
       if (n === 'logout') doLogout(); else if (n === 'settings') settingsModal(); else if (n === 'files') resetToOwn(); else if (n === 'help') helpModal(); else if (n === 'trash') trashModal(); else if (n === 'activity') activityModal(); else if (n === 'shares') shareManageModal(); else if (n === 'notif') notifModal(); else if (n === 'serverstatus') serverStatusModal(); else if (n === 'stockaudit') stockAuditModal();
     }));
     // 모바일: 상단바 메뉴(햄버거) → 텍스트 리스트 드롭다운
     const navMenuBtn = document.getElementById('nav-menu-toggle');
     navMenuBtn.addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('appbar-nav').classList.toggle('open'); });
-    document.addEventListener('click', (e) => { if (!e.target.closest('#appbar-nav, #nav-menu-toggle')) closeNavMenu(); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('#appbar-nav, #nav-menu-toggle')) closeNavMenu(); if (!e.target.closest('#nav-more')) setNavMore(false); });
+    // '내 메뉴'(서버 상태·도움말·설정·로그아웃) — 클릭으로 펼치고, 바깥 클릭·Esc 로 닫는다
+    const moreBtn = document.getElementById('nav-more-btn');
+    moreBtn.addEventListener('click', (e) => { e.stopPropagation(); setNavMore(!document.getElementById('nav-more').classList.contains('open')); });
+    document.getElementById('nav-more').addEventListener('keydown', (e) => { if (e.key === 'Escape') { setNavMore(false); moreBtn.focus(); } });
     document.getElementById('menu-toggle').addEventListener('click', toggleTree);
     refreshNotifBadge(); startNotifPolling(); setupBackTrap();
     // U29 · 대기열: 배지 표시 + 연결이 돌아오면 자동 재시도 + 시작할 때 한 번
@@ -352,6 +367,7 @@ const App = (() => {
   //  · 외부업체(user): 담당자·관리자 모두  · 영업점(branch): 관리자만 (API.accounts 가 역할별로 이미 필터)
   //  클릭 시 그 계정 공간으로 들어가 파일을 보고 올릴 수 있고, 용량은 그 계정에 반영된다.
   function showAccountShortcuts() { return isPriv() && !state.ownerId && state.folder === '/' && !state.search.on; }
+  const hintOff = (k) => { try { return localStorage.getItem('bj_hint_off_' + k) === '1'; } catch (_) { return false; } };
   function accountShortcutsHTML() {
     const esc = UI.escapeHtml;
     const vendors = state.accounts.filter((a) => a.role === 'user');
@@ -362,7 +378,7 @@ const App = (() => {
         <span class="acct-meta"><span class="acct-name">${esc(a.displayName)}</span><span class="acct-sub">@${esc(a.username)}</span></span></button>`;
     const group = (title, arr) => arr.length ? `<div class="acct-group"><div class="acct-group-title">${title} <span class="muted">${arr.length}</span></div><div class="acct-cards">${arr.map(card).join('')}</div></div>` : '';
     return `<div class="acct-shortcuts">
-        <div class="acct-shortcuts-hint">🗂️ 계정 폴더를 열면 그 계정 공간에서 파일을 보고 올릴 수 있어요 (용량은 그 계정에 반영).</div>
+        ${hintOff('acct') ? '' : `<div class="acct-shortcuts-hint"><span>🗂️ 계정 폴더를 열면 그 계정 공간에서 파일을 보고 올릴 수 있어요 (용량은 그 계정에 반영).</span><button type="button" class="hint-x" data-hint-off="acct" title="이 안내 닫기" aria-label="이 안내 닫기">✕</button></div>`}
         ${group('🏢 외부업체', vendors)}${group('🏬 영업점', branches)}
       </div>`;
   }
@@ -370,6 +386,7 @@ const App = (() => {
     const box = document.getElementById('acct-shortcuts'); if (!box) return;
     box.innerHTML = showAccountShortcuts() ? accountShortcutsHTML() : '';
     box.querySelectorAll('[data-acct]').forEach((b) => b.addEventListener('click', () => enterAccount(state.accounts.find((x) => String(x.id) === b.dataset.acct))));
+    box.querySelectorAll('[data-hint-off]').forEach((b) => b.addEventListener('click', () => { try { localStorage.setItem('bj_hint_off_' + b.dataset.hintOff, '1'); } catch (_) {} b.closest('.acct-shortcuts-hint')?.remove(); }));
   }
 
   async function doLogout() {
@@ -514,11 +531,30 @@ const App = (() => {
       const icon = depth === 0 ? '🏠' : (st.icon || '📁');
       const icoStyle = (depth > 0 && st.color) ? folderIcoStyle(st.color) : '';
       const caret = hasKids ? `<span class="tcaret ${isOpen ? 'open' : ''}" data-toggle="${UI.escapeHtml(node.path)}">▸</span>` : '<span class="tcaret-empty"></span>';
-      let html = `<div class="tree-item${active}" data-folder="${UI.escapeHtml(node.path)}" style="padding-left:${6 + depth * 14}px;">${caret}<span class="tico${icoStyle ? ' tint' : ''}" style="${icoStyle}">${icon}</span><span class="tname">${UI.escapeHtml(node.name)}</span></div>`;
+      // 키보드: Tab 으로 들어와 ↑↓ 이동, → 펼치기, ← 접기, Enter 열기 (아래 keydown)
+      const aria = `role="treeitem" tabindex="${active ? 0 : -1}"${active ? ' aria-current="page"' : ''}${hasKids ? ` aria-expanded="${isOpen}"` : ''}`;
+      let html = `<div class="tree-item${active}" data-folder="${UI.escapeHtml(node.path)}" ${aria} style="padding-left:${6 + depth * 14}px;">${caret}<span class="tico${icoStyle ? ' tint' : ''}" style="${icoStyle}">${icon}</span><span class="tname">${UI.escapeHtml(node.name)}</span></div>`;
       if (hasKids && isOpen) for (const k of kids) html += render(k, depth + 1);
       return html;
     };
+    const hadFocus = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.folder : null;
     el.innerHTML = render(rootNode, 0);
+    el.setAttribute('role', 'tree'); el.setAttribute('aria-label', '폴더');
+    if (!el.querySelector('.tree-item[tabindex="0"]')) el.querySelector('.tree-item')?.setAttribute('tabindex', '0');
+    if (hadFocus != null) [...el.querySelectorAll('.tree-item')].find((t) => t.dataset.folder === hadFocus)?.focus();
+    if (!el.dataset.kb) {
+      el.dataset.kb = '1';
+      el.addEventListener('keydown', (e) => {
+        const it = e.target.closest('.tree-item'); if (!it) return;
+        const items = [...el.querySelectorAll('.tree-item')], i = items.indexOf(it);
+        const go = (t) => { if (!t) return; items.forEach((x) => x.setAttribute('tabindex', '-1')); t.setAttribute('tabindex', '0'); t.focus(); };
+        if (e.key === 'ArrowDown') { e.preventDefault(); go(items[i + 1]); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); go(items[i - 1]); }
+        else if (e.key === 'ArrowRight' && it.getAttribute('aria-expanded') === 'false') { e.preventDefault(); it.querySelector('[data-toggle]')?.click(); }
+        else if (e.key === 'ArrowLeft' && it.getAttribute('aria-expanded') === 'true') { e.preventDefault(); it.querySelector('[data-toggle]')?.click(); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.click(); }
+      });
+    }
     const toggleExpand = (p) => { if (p === '/') return; if (state.expanded.has(p)) state.expanded.delete(p); else state.expanded.add(p); renderTree(); };
     // 캐럿 버튼: 한 번 클릭으로 하위트리 열고 닫기
     el.querySelectorAll('[data-toggle]').forEach((c) => c.addEventListener('click', (e) => { e.stopPropagation(); toggleExpand(c.dataset.toggle); }));
@@ -542,28 +578,28 @@ const App = (() => {
         <div class="tools-left">
           <div class="navcon">
             <button class="icon-btn nav-btn" id="nav-back" title="뒤로 (Backspace)" ${state.nav.idx > 0 ? '' : 'disabled'}>◀</button>
-            <button class="icon-btn nav-btn" id="nav-fwd" title="앞으로" ${state.nav.idx < state.nav.stack.length - 1 ? '' : 'disabled'}>▶</button>
-            <button class="icon-btn nav-btn" id="nav-up" title="상위 폴더로" ${state.folder !== '/' ? '' : 'disabled'}>▲</button>
+            <button class="icon-btn nav-btn" id="nav-fwd" title="앞으로" ${state.nav.idx < state.nav.stack.length - 1 ? '' : 'disabled'}>${UI.icon('right')}</button>
+            <button class="icon-btn nav-btn" id="nav-up" title="상위 폴더로" ${state.folder !== '/' ? '' : 'disabled'}>${UI.icon('up')}</button>
           </div>
           <div class="viewtoggle">
             <button class="vt ${state.view === 'grid' ? 'on' : ''}" data-view="grid" title="미리보기">▦</button>
             <button class="vt ${state.view === 'list' ? 'on' : ''}" data-view="list" title="리스트">☰</button>
           </div>
           <button class="btn btn-primary btn-sm" id="upload-btn" title="허용: ${state.allowedExt.join(' · ')}">⬆️ <span class="label">업로드</span></button>
-          <button class="btn btn-secondary btn-sm" id="smart-btn" title="파일명(지점·날짜)으로 폴더를 추천해 업로드">🧭 <span class="label">추천</span></button>
-          <button class="btn btn-secondary btn-sm" id="new-folder">📂 <span class="label">새 폴더</span></button>
-          <button class="btn btn-secondary btn-sm" id="tpl-btn" title="폴더 템플릿 — 자주 쓰는 구조를 한 번에 만들기">📐 <span class="label">템플릿</span></button>
-          <button class="btn btn-secondary btn-sm" id="refresh-btn" title="목록 새로고침">🔄 <span class="label">새로고침</span></button>
-          <button class="btn btn-secondary btn-sm${state.search.recent ? ' on' : ''}" id="recent-btn" title="모든 폴더에서 최근 올라온 파일을 최신순으로">🕒 <span class="label">최근 업로드</span></button>
+          <button class="btn btn-outline btn-sm" id="smart-btn" title="파일명(지점·날짜)으로 폴더를 추천해 업로드">🧭 <span class="label">추천</span></button>
+          <button class="btn btn-outline btn-sm" id="new-folder">📂 <span class="label">새 폴더</span></button>
+          <button class="btn btn-outline btn-sm" id="tpl-btn" title="폴더 템플릿 — 자주 쓰는 구조를 한 번에 만들기">📐 <span class="label">템플릿</span></button>
+          <button class="btn btn-outline btn-sm btn-icon-only" id="refresh-btn" title="목록 새로고침" aria-label="새로고침">🔄</button>
+          <button class="btn btn-outline btn-sm${state.search.recent ? ' on' : ''}" id="recent-btn" title="모든 폴더에서 최근 올라온 파일을 최신순으로">🕒 <span class="label">최근 업로드</span></button>
           <input type="file" id="file-input" multiple hidden accept="${state.allowedExt.map((e) => '.' + e).join(',')}">
           <input type="file" id="cam-input" accept="image/*" capture="environment" multiple hidden>
           <div class="tools-break"></div>
           <form class="searchbox" id="searchform">
-            <input class="input" id="search-input" type="search" placeholder="이름 검색…" autocomplete="off">
-            <button class="btn btn-secondary btn-sm" type="submit" title="검색">🔎 <span class="label">조회</span></button>
+            <input class="input" id="search-input" type="search" placeholder="이름 검색…" autocomplete="off" aria-label="이름 검색">
+            <button class="btn btn-outline btn-sm" type="submit" title="검색">🔎 <span class="label">조회</span></button>
           </form>
           <div class="extfilter" id="extfilter">
-            <button type="button" class="btn btn-secondary btn-sm${(state.extFilter.size || state.foldersOnly) ? ' on' : ''}" id="extfilter-btn" title="보기 필터(확장자·폴더만)">🧩 <span class="label">필터</span><span id="extfilter-count">${state.foldersOnly ? ' (폴더)' : (state.extFilter.size ? ` (${state.extFilter.size})` : '')}</span></button>
+            <button type="button" class="btn btn-outline btn-sm${(state.extFilter.size || state.foldersOnly) ? ' on' : ''}" id="extfilter-btn" title="보기 필터(확장자·폴더만)">🧩 <span class="label">필터</span><span id="extfilter-count">${state.foldersOnly ? ' (폴더)' : (state.extFilter.size ? ` (${state.extFilter.size})` : '')}</span></button>
             <div class="extfilter-panel hidden" id="extfilter-panel"></div>
           </div>
         </div>
@@ -582,8 +618,8 @@ const App = (() => {
   }
 
   function renderCrumbs() {
-    const parts = state.folder.split('/').filter(Boolean); let acc = '', html = `<span data-folder="/">🏠 홈</span>`;
-    for (const p of parts) { acc += '/' + p; html += `<span class="sep">/</span><span data-folder="${UI.escapeHtml(acc)}">${UI.escapeHtml(p)}</span>`; }
+    const parts = state.folder.split('/').filter(Boolean); let acc = '', html = `<span data-folder="/" role="link" tabindex="0">🏠 홈</span>`;
+    for (const p of parts) { acc += '/' + p; html += `<span class="sep" aria-hidden="true">/</span><span data-folder="${UI.escapeHtml(acc)}" role="link" tabindex="0">${UI.escapeHtml(p)}</span>`; }
     const el = document.getElementById('crumbs'); el.innerHTML = html;
     el.querySelectorAll('[data-folder]').forEach((s) => s.addEventListener('click', () => goTo(s.dataset.folder)));
   }
@@ -652,7 +688,7 @@ const App = (() => {
   // 즐겨찾기 별 버튼 / 태그 칩
   const favBtn = (isFolder, ref, on) => `<button class="fav-btn${on ? ' on' : ''}" data-fav-${isFolder ? 'folder' : 'file'}="${UI.escapeHtml(String(ref))}" title="${on ? '즐겨찾기 해제' : '즐겨찾기'}" aria-label="즐겨찾기">${on ? '⭐' : '☆'}</button>`;
   const tagChips = (tags) => (tags && tags.length)
-    ? `<span class="tag-chips">${tags.map((t) => `<span class="tag-chip" style="--tc:${UI.escapeHtml(t.color || '#118AB2')}">${UI.escapeHtml(t.name)}</span>`).join('')}</span>` : '';
+    ? `<span class="tag-chips">${tags.map((t) => `<span class="tag-chip" style="--tc:${UI.escapeHtml(t.color || '#0B7A9E')}">${UI.escapeHtml(t.name)}</span>`).join('')}</span>` : '';
   function renderListing() {
     const box = document.getElementById('listing');
     const glance = document.getElementById('size-glance');
@@ -668,7 +704,7 @@ const App = (() => {
   // ── U3 · 폴더 용량 한눈에 보기 ──────────
   // 지금 보고 있는 폴더에서 무엇이 자리를 차지하는지 상위 항목을 막대로 보여준다.
   const SG_KEY = 'bj_sizeglance';
-  const sgOpen = () => localStorage.getItem(SG_KEY) !== '0';
+  const sgOpen = () => { try { return localStorage.getItem(SG_KEY) === '1'; } catch (_) { return false; } };   // 기본 접힘 — 첫 화면에서 파일 목록을 밀어내지 않게
   function renderSizeGlance() {
     const box = document.getElementById('size-glance'); if (!box) return;
     if (state.search.recent) { box.innerHTML = ''; return; }   // 여러 폴더에 걸친 목록이라 '이 폴더 용량'이 아님
@@ -689,7 +725,7 @@ const App = (() => {
         <span class="sg-pct num muted">${(it.size / total * 100).toFixed(0)}%</span>
       </button>`;
     box.innerHTML = `<div class="sizeglance${open ? '' : ' closed'}">
-      <button type="button" class="sg-head" id="sg-toggle">
+      <button type="button" class="sg-head" id="sg-toggle" aria-expanded="${open}">
         <span class="sg-caret">${open ? '▾' : '▸'}</span><b>📊 이 폴더 용량</b>
         <span class="muted">합계 ${UI.bytes(total)} · ${items.length}개 항목</span>
       </button>
@@ -781,11 +817,11 @@ const App = (() => {
     const folders = sortItems(filteredFolders(), true).map((f) => `
       <div class="file-card fade-in${state.selected.has(`folder:${f.path}`) ? ' sel' : ''}" data-folder-card="${UI.escapeHtml(f.path)}" data-row-key="folder:${UI.escapeHtml(f.path)}" data-drop-folder="${UI.escapeHtml(f.path)}" draggable="true" title="더블클릭하여 열기">
         <div class="file-actions">
-          <button class="icon-btn" data-fshare="${UI.escapeHtml(f.path)}" title="폴더 공유(읽기전용)">🔗</button>
-          <button class="icon-btn" data-freq="${UI.escapeHtml(f.path)}" title="업로드 요청 링크">📥</button>
-          <button class="icon-btn" data-fedit="${UI.escapeHtml(f.path)}" title="폴더 설정">⚙️</button>
-          <button class="icon-btn" data-fnote="${UI.escapeHtml(f.path)}" title="비고">📝</button>
-          <button class="icon-btn" data-fdel="${UI.escapeHtml(f.path)}" title="삭제">🗑️</button>
+          <button class="icon-btn" data-fshare="${UI.escapeHtml(f.path)}" title="폴더 공유(읽기전용)">${UI.icon('link')}</button>
+          <button class="icon-btn" data-freq="${UI.escapeHtml(f.path)}" title="업로드 요청 링크">${UI.icon('inbox')}</button>
+          <button class="icon-btn" data-fedit="${UI.escapeHtml(f.path)}" title="폴더 설정">${UI.icon('gear')}</button>
+          <button class="icon-btn" data-fnote="${UI.escapeHtml(f.path)}" title="비고">${UI.icon('note')}</button>
+          <button class="icon-btn" data-fdel="${UI.escapeHtml(f.path)}" title="삭제">${UI.icon('trash')}</button>
         </div>
         ${favBtn(true, f.path, f.fav)}
         ${f.cover
@@ -798,13 +834,13 @@ const App = (() => {
     const files = withDayHeads(sortItems(filteredFiles(), false), (f) => `
       <div class="file-card fade-in${state.selected.has(`file:${f.id}`) ? ' sel' : ''}" data-file="${f.id}" data-row-key="file:${f.id}" draggable="true">
         <div class="file-actions">
-          ${canPreview(f.name) ? `<button class="icon-btn" data-preview="${f.id}" title="미리보기">👁️</button>` : ''}
-          <button class="icon-btn" data-share="${f.id}" title="공유링크">🔗</button>
-          <button class="icon-btn" data-tags="${f.id}" title="태그">🏷️</button>
-          <button class="icon-btn" data-note="${f.id}" title="비고">📝</button>
-          <button class="icon-btn" data-rename="${f.id}" title="이름변경">✏️</button>
-          <button class="icon-btn" data-dl="${f.id}" title="다운로드">⬇️</button>
-          <button class="icon-btn" data-del="${f.id}" title="삭제">🗑️</button>
+          ${canPreview(f.name) ? `<button class="icon-btn" data-preview="${f.id}" title="미리보기">${UI.icon('eye')}</button>` : ''}
+          <button class="icon-btn" data-share="${f.id}" title="공유링크">${UI.icon('link')}</button>
+          <button class="icon-btn" data-tags="${f.id}" title="태그">${UI.icon('tag')}</button>
+          <button class="icon-btn" data-note="${f.id}" title="비고">${UI.icon('note')}</button>
+          <button class="icon-btn" data-rename="${f.id}" title="이름변경">${UI.icon('pencil')}</button>
+          <button class="icon-btn" data-dl="${f.id}" title="다운로드">${UI.icon('download')}</button>
+          <button class="icon-btn" data-del="${f.id}" title="삭제">${UI.icon('trash')}</button>
         </div>
         ${favBtn(false, f.id, f.fav)}
         <div class="file-ico${isImage(f.name) ? ' thumb' : ''}"${isImage(f.name) ? ` data-thumb="${f.id}"` : ''}>${isImage(f.name) ? '🖼️' : UI.fileIcon(f.name)}</div>
@@ -937,7 +973,7 @@ const App = (() => {
         <td class="num muted" data-label="등록">${sdt(f.createdAt)}</td>
         <td class="num muted" data-label="수정">${sdt(f.noteUpdatedAt)}</td>
         <td class="note-cell" data-fnote="${UI.escapeHtml(f.path)}" title="클릭하여 비고 편집">${f.note ? UI.escapeHtml(f.note) : '<span class="muted">+ 비고</span>'}</td>
-        <td class="row-actions"><button class="icon-btn" data-fshare="${UI.escapeHtml(f.path)}" title="폴더 공유(읽기전용)">🔗</button><button class="icon-btn" data-freq="${UI.escapeHtml(f.path)}" title="업로드 요청 링크">📥</button><button class="icon-btn" data-fedit="${UI.escapeHtml(f.path)}" title="폴더 설정">⚙️</button></td>
+        <td class="row-actions"><button class="icon-btn" data-fshare="${UI.escapeHtml(f.path)}" title="폴더 공유(읽기전용)">${UI.icon('link')}</button><button class="icon-btn" data-freq="${UI.escapeHtml(f.path)}" title="업로드 요청 링크">${UI.icon('inbox')}</button><button class="icon-btn" data-fedit="${UI.escapeHtml(f.path)}" title="폴더 설정">${UI.icon('gear')}</button></td>
       </tr>`;
     }).join('');
     const files = withDayHeads(sortItems(filteredFiles(), false), (f) => {
@@ -950,7 +986,7 @@ const App = (() => {
         <td class="num muted" data-label="등록">${sdt(f.createdAt)}</td>
         <td class="num muted" data-label="수정">${sdt(f.updatedAt || f.createdAt)}</td>
         <td class="note-cell" data-note="${f.id}" title="클릭하여 비고 편집">${f.note ? UI.escapeHtml(f.note) : '<span class="muted">+ 비고</span>'}</td>
-        <td class="row-actions">${canPreview(f.name) ? `<button class="icon-btn" data-preview="${f.id}" title="미리보기">👁️</button>` : ''}<button class="icon-btn" data-share="${f.id}" title="공유">🔗</button><button class="icon-btn" data-tags="${f.id}" title="태그">🏷️</button><button class="icon-btn" data-dl="${f.id}" title="다운로드">⬇️</button></td>
+        <td class="row-actions">${canPreview(f.name) ? `<button class="icon-btn" data-preview="${f.id}" title="미리보기">${UI.icon('eye')}</button>` : ''}<button class="icon-btn" data-share="${f.id}" title="공유">${UI.icon('link')}</button><button class="icon-btn" data-tags="${f.id}" title="태그">${UI.icon('tag')}</button><button class="icon-btn" data-dl="${f.id}" title="다운로드">${UI.icon('download')}</button></td>
       </tr>`;
     }, (label, n) => `<tr class="day-row"><td colspan="8">${label} <span class="muted">· ${n}건</span></td></tr>`);
     const th = (key, label, style = '') => `<th class="sortable${state.sort.key === key ? ' sorted' : ''}" data-sort="${key}"${style ? ` style="${style}"` : ''}>${label}${sortArrow(key)}</th>`;
@@ -1437,12 +1473,14 @@ const App = (() => {
     if (all) all.addEventListener('change', () => { if (all.checked) selectAllItems(); else { state.selected.clear(); applySelectionClasses(); } });
   }
 
-  // 선택바: 항상 표시, 선택이 없으면 비활성
+  // 선택바: 선택했을 때만 화면 아래에 떠서 보인다(비어 있으면 숨김 — CSS .selbar.empty)
   function updateSelbar() {
-    const bar = document.getElementById('selbar'); if (!bar) return;
+    const bar = document.getElementById('selbar'); if (!bar) { document.body.classList.remove('has-sel'); return; }
     const n = state.selected.size, dis = n === 0;
     bar.classList.remove('hidden', 'closing');
     bar.classList.toggle('empty', dis);
+    document.body.classList.toggle('has-sel', !dis);
+    bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', '선택한 항목 작업');
     const nImg = window.ISBN ? [...state.selected.values()].filter((it) => it.type === 'file' && isImage(it.name)).length : 0;
     const nFile = [...state.selected.values()].filter((it) => it.type === 'file').length;
     // 단일 '파일'이면 압축 없이(다운로드/공유링크), 그 외(다중·단일 폴더)는 ZIP
@@ -1693,10 +1731,10 @@ const App = (() => {
           if (status !== 'active') return;
           if (tot != null) total = tot;
           const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
-          barEl.style.width = pct + '%';
+          barEl.style.transform = `scaleX(${pct / 100})`;   // 폭(width) 대신 transform — 매 진행마다 레이아웃을 다시 계산하지 않는다
           pctEl.textContent = total > 0 ? pct + '%' : '…';
         },
-        done() { if (status !== 'active') return; barEl.style.width = '100%'; end('done', '완료'); },
+        done() { if (status !== 'active') return; barEl.style.transform = 'scaleX(1)'; end('done', '완료'); },
         fail(msg) { if (status !== 'active') return; end('error', '실패', msg || '실패'); },
         setAbort(fn) { aborter = fn; },
         canceled: () => status === 'canceled',
@@ -2269,7 +2307,7 @@ const App = (() => {
           <input class="input cam-title" placeholder="제목(선택)">
           <input class="input cam-note" placeholder="비고(선택)">
         </div>
-        <button class="icon-btn cam-rm" data-rm="${i}" title="제거">✕</button>
+        <button class="icon-btn cam-rm" data-rm="${i}" title="제거">${UI.icon('close')}</button>
       </div>`).join('');
     const loc = state.folder === '/' ? '홈' : state.folder;
     const m = UI.modal(`<h3>📷 촬영 업로드 <span class="muted" style="font-size:13px;font-weight:400">· ${files.length}장 → ${UI.escapeHtml(loc)}</span></h3>
@@ -2987,7 +3025,7 @@ const App = (() => {
         const msg = `${label} 완료 · ${Math.round(took / 1000)}초 걸렸습니다`;
         if (wentAway && document.visibilityState === 'hidden' && await ensureDesktopNotice()) {
           try {
-            const n = new Notification('북적북적', { body: msg, tag: 'bj-job', icon: 'assets/logo.svg?v=226' });
+            const n = new Notification('북적북적', { body: msg, tag: 'bj-job', icon: 'assets/logo.svg?v=227' });
             n.onclick = () => { window.focus(); n.close(); };
           } catch (_) { UI.toast(msg, 'success'); }
         } else UI.toast(msg, 'success');
@@ -3330,7 +3368,7 @@ const App = (() => {
   async function showQr(m, url) {
     const box = m.q('#qrbox'); if (!box) return;
     if (box.dataset.shown) { m.animate(() => { box.innerHTML = ''; box.dataset.shown = ''; }); return; }
-    try { const { qr } = await API.qr(url); m.animate(() => { box.innerHTML = `<img src="${qr}" alt="QR" style="width:200px;height:200px;border:1px solid var(--border);border-radius:8px;padding:6px;background:#fff"><div class="muted" style="font-size:12px;margin-top:6px">카메라로 스캔해 열기</div>`; box.dataset.shown = '1'; }); }
+    try { const { qr } = await API.qr(url); m.animate(() => { box.innerHTML = `<img src="${qr}" alt="QR" style="width:200px;height:200px;border:1px solid var(--border);border-radius:8px;padding:6px;background:var(--surface)"><div class="muted" style="font-size:12px;margin-top:6px">카메라로 스캔해 열기</div>`; box.dataset.shown = '1'; }); }
     catch (e) { UI.toast(e.message, 'error'); }
   }
 
@@ -3522,7 +3560,7 @@ const App = (() => {
       return `<div class="ss-sec">⬆️ 업로드 현황 <span class="muted" style="font-weight:400;font-size:12px">· ${hm(u.since)} 서버 시작 이후 · 최근 ${u.recent.length}건${bad ? ` 중 실패·끊김 <b style="color:var(--danger)">${bad}</b>건` : ''}</span></div>
         ${act}
         <div class="ss-up-wrap"><table class="ss-up"><thead><tr><th>시각</th><th>결과 · 거점</th><th>누가</th><th>파일 · 크기</th><th>걸린 시간</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <p class="muted" style="font-size:11px;margin-top:6px">받기가 길면 회선·경로 문제, 검사가 길면 서버 문제입니다. 거점이 ICN(서울)이 아니면 ⚠️ — 해외를 돌아온 접속입니다.</p>`;
+        <p class="muted" style="font-size:12px;margin-top:6px">받기가 길면 회선·경로 문제, 검사가 길면 서버 문제입니다. 거점이 ICN(서울)이 아니면 ⚠️ — 해외를 돌아온 접속입니다.</p>`;
     };
     // 관리자만: 접속 거점 — 새 주소(hosting.kr 에 고정한 Cloudflare IP)로 국내 접속이 서울(ICN)에 들어오는지.
     //   비율이 떨어지면 서버가 알림도 보낸다(backend/src/edgeColo.js). 대체 IP 는 KT 회선 PC 에서 진단 스크립트로 찾는다.
@@ -3538,7 +3576,7 @@ const App = (() => {
       };
       return `<div class="ss-sec">🌐 접속 거점 <span class="muted" style="font-weight:400;font-size:12px">· ${esc(e.hosts.join(', '))} 국내 접속 · 서버 시작 이후</span></div>
         ${line('최근 1시간', e.hour)}${line('최근 24시간', e.day)}
-        <p class="muted" style="font-size:11px;margin-top:6px">서울(${esc(e.homeColos.join('/'))}) 비율이 ${e.thresholds.warnPct}% 아래로 내려가면 알림이 갑니다(국내 접속 ${e.thresholds.minClients}명 이상일 때만 판단).
+        <p class="muted" style="font-size:12px;margin-top:6px">서울(${esc(e.homeColos.join('/'))}) 비율이 ${e.thresholds.warnPct}% 아래로 내려가면 알림이 갑니다(국내 접속 ${e.thresholds.minClients}명 이상일 때만 판단).
         해외 거점이 늘면 <a href="/tools/cf-ip-probe.ps1" download>🧭 거점 진단 스크립트</a>를 KT 회선 PC 에서 실행해 서울로 가는 IP 를 찾고, hosting.kr 의 A 레코드(bookjeok · projectmanager)를 바꾸세요.
         실행: 받은 파일이 있는 폴더에서 <code>powershell -ExecutionPolicy Bypass -File cf-ip-probe.ps1</code></p>`;
     };
@@ -4292,7 +4330,7 @@ const App = (() => {
     async function downloadHtml() {
       try {
         if (!window.SAReport) {
-          await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/sa-report.js?v=226'; sc.onload = res; sc.onerror = () => rej(new Error('보고서 모듈을 불러오지 못했습니다.')); document.head.appendChild(sc); });
+          await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/sa-report.js?v=227'; sc.onload = res; sc.onerror = () => rej(new Error('보고서 모듈을 불러오지 못했습니다.')); document.head.appendChild(sc); });
         }
         const br = saBranchLabel();
         const dt = new Date(); const p2 = (x) => String(x).padStart(2, '0');
@@ -4305,7 +4343,7 @@ const App = (() => {
         }));
         // 바코드 인식 모듈을 보고서 안에 넣는다(인터넷 없이 📷 바코드로 찾기·사진 속 바코드 인식). 못 가져오면 사진만.
         const grab = (u) => fetch(u).then((r) => (r.ok ? r.text() : '')).catch(() => '');
-        const [zxing, isbn] = await Promise.all([grab('vendor/zxing.min.js?v=226'), grab('js/isbn.js?v=226')]);
+        const [zxing, isbn] = await Promise.all([grab('vendor/zxing.min.js?v=227'), grab('js/isbn.js?v=227')]);
         // 웹하드 자동 저장 열쇠(60일): 전달할 영업점을 골라 뒀으면 그 영업점의 재고조사오차_<년도> 폴더,
         //  아니면 지금 공간의 사진 저장 폴더(앱에서 찍을 때와 같은 곳). 못 받으면 자동 저장 없이 만든다.
         let sync = null;
@@ -4570,7 +4608,7 @@ const App = (() => {
       if (!built) return;
       try {
         if (!window.SACompareReport) {
-          await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/sa-compare-report.js?v=226'; sc.onload = res; sc.onerror = () => rej(new Error('보고서 모듈을 불러오지 못했습니다.')); document.head.appendChild(sc); });
+          await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/sa-compare-report.js?v=227'; sc.onload = res; sc.onerror = () => rej(new Error('보고서 모듈을 불러오지 못했습니다.')); document.head.appendChild(sc); });
         }
         const dt = new Date(); const p2 = (x) => String(x).padStart(2, '0');
         const base = `재고조사오차_지점비교_${built.y1}vs${built.y2}_${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}`;
