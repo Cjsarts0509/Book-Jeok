@@ -52,6 +52,11 @@ app.use(helmet({
   hsts: { maxAge: 31536000, includeSubDomains: true },
 }));
 
+// Permissions-Policy — helmet 은 이 헤더를 붙이지 않는다. 화면이 쓰지 않는 기기 권한을 끈다(2026-12, Vigil 경량 체크).
+// 값은 Cloudflare Pages 용 frontend/_headers 와 같다(카메라는 이 사이트만 — ISBN 촬영).
+const PERMISSIONS_POLICY = 'geolocation=(), microphone=(), camera=(self), payment=(), usb=()';
+app.use((req, res, next) => { res.setHeader('Permissions-Policy', PERMISSIONS_POLICY); next(); });
+
 // 화면과 같은 주소에서 온 요청(SERVE_FRONTEND=1 로 새 도메인을 붙인 경우 등)은 목록에 없어도 허용한다.
 // 브라우저는 같은 출처 POST 에도 Origin 을 붙이므로, 이걸 빼먹으면 주소를 하나 늘릴 때마다
 // .env 를 고치기 전까지 로그인이 막힌다. Host 는 브라우저가 실제 접속한 주소라 위조할 수 없다.
